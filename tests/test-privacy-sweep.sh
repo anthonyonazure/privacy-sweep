@@ -448,6 +448,44 @@ printf '%s\n' "$android" | grep -q "FLAG    com.side.app" || fail "sideload was 
 printf '%s\n' "$android" | grep -q "play    com.play.app" || fail "Play install was not recognized"
 printf '%s\n' "$android" | grep -q "No packages were removed" || fail "report did not say it was read-only"
 
+echo "== android bloat report =="
+bfix="$TMP/adb-bloat"
+mkdir -p "$bfix"
+printf '%s\n' \
+  'package:com.example.bloat' \
+  'package:com.example.risky' \
+  'package:com.example.core' \
+  'package:com.example.notlisted' \
+  > "$bfix/shell_pm_list_packages"
+printf '%s\n' 'package:com.example.risky' > "$bfix/shell_pm_list_packages_-d"
+cat > "$TMP/uad_lists.json" << 'JSON'
+{"com.example.bloat":{"list":"Oem","description":"Vendor promo app.\nSafe to remove.","dependencies":[],"neededBy":[],"labels":[],"removal":"Recommended"},
+ "com.example.risky":{"list":"Google","description":"Sync helper.","dependencies":[],"neededBy":[],"labels":[],"removal":"Advanced"},
+ "com.example.core":{"list":"Aosp","description":"System UI.","dependencies":[],"neededBy":[],"labels":[],"removal":"Unsafe"},
+ "com.example.absent":{"list":"Misc","description":"Not on device.","dependencies":[],"neededBy":[],"labels":[],"removal":"Recommended"}}
+JSON
+bloat="$(PRIVACY_SWEEP_ADB_FIXTURE="$bfix" bash android/audit-bloat.sh --dry-run --list "$TMP/uad_lists.json")"
+printf '%s\n' "$bloat" | grep -q "on   com.example.bloat  \[Oem\]" || fail "recommended package was not listed"
+printf '%s\n' "$bloat" | grep -q "Vendor promo app. Safe to remove." || fail "description was not flattened"
+printf '%s\n' "$bloat" | grep -q "off  com.example.risky" || fail "disabled package was not marked off"
+printf '%s\n' "$bloat" | grep -q "Not shown: Unsafe (1)" || fail "unsafe count was not summarized"
+if printf '%s\n' "$bloat" | grep -q "com.example.absent\|com.example.notlisted"; then
+  fail "bloat report listed a package that should not match"
+fi
+printf '%s\n' "$bloat" | grep -q "No packages were removed" || fail "bloat report did not say it was read-only"
+bloat_all="$(PRIVACY_SWEEP_ADB_FIXTURE="$bfix" bash android/audit-bloat.sh --all --list "$TMP/uad_lists.json")"
+printf '%s\n' "$bloat_all" | grep -q "on   com.example.core" || fail "--all did not show unsafe"
+printf 'not json' > "$TMP/bad.json"
+if PRIVACY_SWEEP_ADB_FIXTURE="$bfix" bash android/audit-bloat.sh --list "$TMP/bad.json" >/dev/null 2>&1; then
+  fail "bad list did not fail"
+fi
+if grep -nE 'pm disable|pm uninstall|pm hide|cmd package' android/audit-bloat.sh; then
+  fail "audit-bloat.sh contains a package-changing command"
+fi
+if [[ -f android/uad_lists.json ]] || git ls-files | grep -q 'uad_lists.json'; then
+  fail "the GPL debloat list must not be committed"
+fi
+
 echo "== android tv report =="
 tvfix="$TMP/adb-tv"
 mkdir -p "$tvfix"

@@ -62,6 +62,41 @@ whose installer is not the Play Store are flagged. It does not uninstall or disa
 ./audit-permissions.sh --dry-run  # same report; there is nothing to apply
 ```
 
+## Bloat report (optional, removes nothing)
+
+Phones ship with system apps from the maker, the carrier, Google, and partners like
+Facebook. Many of them collect data or run in the background, and a normal uninstall
+can't touch them.
+
+[audit-bloat.sh](audit-bloat.sh) lists what's installed on your phone over `adb` and
+checks it against the Universal Debloat List from
+[UAD-ng](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation)
+(Universal Android Debloater Next Generation). That list covers about 5,400 packages.
+For each match you get UAD-ng's safety rating and a one-line description:
+
+| Rating | What it means |
+| --- | --- |
+| Recommended | Safe to remove for most people. |
+| Advanced | Can break a feature you might use. Read the description first. |
+| Expert | Can break core features. Hidden unless you pass `--all`. |
+| Unsafe | Can stop the phone from booting. Hidden unless you pass `--all`. |
+
+```bash
+./audit-bloat.sh                  # downloads the current list, then reports
+./audit-bloat.sh --all            # also show Expert and Unsafe matches
+./audit-bloat.sh --list FILE      # use a uad_lists.json you downloaded yourself
+```
+
+It needs `python3`, plus `curl` unless you pass `--list`. It removes and disables
+nothing. To act on the report, use UAD-ng itself. It can back up and restore, and
+it knows which packages depend on each other. Removing the wrong system package by
+hand can leave a phone stuck at boot.
+
+The list isn't stored in this repo. UAD-ng is GPL-3.0 and this repo is MIT, so the
+script downloads the list from the same GitHub address UAD-ng's app uses, each time
+it runs. The report prints that address and a SHA-256 of the file it used. If the
+download fails, the script stops instead of reporting a clean phone.
+
 ## The one that matters most
 
 Before selling or handing on the phone: **Settings > System > Reset options > Erase all data
