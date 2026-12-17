@@ -62,7 +62,7 @@ of them require `sudo` unless the folder README says so explicitly.
 | [windows/](windows/) | Scripts | PowerShell. Run in an elevated terminal for Prefetch. |
 | [linux/](linux/) | Scripts | Bash. Works on GNOME/KDE desktops. |
 | [ios/](ios/) | Guide | iOS is sandboxed and encrypted; no script can reach these. Manual steps only. |
-| [android/](android/) | Guide + partial | `clear-adb.sh` clears app caches and the log buffer over `adb`; the rest is manual. Report-only `audit-permissions.sh` and `audit-usage.sh` (usage-stats presence) are included. |
+| [android/](android/) | Guide + partial | `clear-adb.sh` clears app caches and the log buffer over `adb`; the rest is manual. Report-only `audit-permissions.sh`, `audit-usage.sh` (usage-stats presence), and `audit-bloat.sh` (installed bloat, checked against UAD-ng's list) are included. |
 | [android-tv/](android-tv/) | Report only | Android TV / Google TV package report over network `adb`. Flags telemetry, ads, and content rows. Disables nothing. |
 | [network/](network/) | Scripts + guides | Pi-hole lists and reports, a router checklist, and a LAN inventory. Your own network only. |
 | [audit/](audit/) | Report only | Counts and paths for execution stores, knowledgeC, Biome, FSEvents, login records, and recovery structures (snapshots, shadow copies, swap, encryption status). Deletes nothing. |
@@ -103,6 +103,7 @@ separate because they either talk to your network, only report, or sign you out 
 | [hdd-free-space/](hdd-free-space/) | `wipe-linux.sh`, `wipe-windows.ps1` | Opt-in free-space fill. Dry run first. Refuses SSDs unless you pass `--i-know-this-is-ssd`. **Never part of `clear-all`.** Does not purge snapshots. |
 | [browsers/](browsers/) | `clear-browsers.sh` / `.ps1` | Chrome, Edge, Firefox, Safari, Brave: history, cookies, cache. Refuses to run while that browser is open. |
 | [linux/forget-wifi.sh](linux/forget-wifi.sh), [macos/forget-wifi.sh](macos/forget-wifi.sh), [windows/forget-wifi.ps1](windows/forget-wifi.ps1) | one script per OS | Lists saved Wi-Fi networks, then forgets them. Keeps the network you are using unless you ask. |
+| [android/audit-bloat.sh](android/audit-bloat.sh) | over `adb` | Checks installed packages against UAD-ng's Universal Debloat List, downloaded at run time, and prints each match with its safety rating. Removes nothing; points you to UAD-ng to act on it. |
 | [android/audit-permissions.sh](android/audit-permissions.sh) | over `adb` | Lists accessibility, device-admin, SMS, call-log, notification, and overlay access. Flags installs that did not come from Play. Removes nothing. |
 
 Pi-hole list changes are the one place the default is a dry run rather than a prompt. Everywhere
